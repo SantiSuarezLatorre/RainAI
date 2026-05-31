@@ -1,0 +1,61 @@
+package com.rainai.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rainai.app.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+class AuthViewModel : ViewModel() {
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+
+    private val _isLoggedIn = MutableStateFlow(false)
+    val isLoggedIn: StateFlow<Boolean> = _isLoggedIn
+
+    fun login(email: String, password: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            try {
+                SupabaseClient.client.auth.signInWith(Email) {
+                    this.email = email
+                    this.password = password
+                }
+                _isLoggedIn.value = true
+            } catch (e: Exception) {
+                _error.value = "Email o contraseña incorrectos"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun register(email: String, password: String, nombre: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            try {
+                SupabaseClient.client.auth.signUpWith(Email) {
+                    this.email = email
+                    this.password = password
+                    this.data = kotlinx.serialization.json.buildJsonObject {
+                        put("nombre", kotlinx.serialization.json.JsonPrimitive(nombre))
+                    }
+                }
+                _isLoggedIn.value = true
+            } catch (e: Exception) {
+                _error.value = "Error al registrarse, inténtalo de nuevo"
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+}
